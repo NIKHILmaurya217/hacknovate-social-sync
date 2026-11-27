@@ -2,15 +2,19 @@ import json
 import os
 import re
 import urllib.parse
+import feedparser
 import requests
 
 WEBHOOK_URL = os.environ["WEBHOOK_URL"]
-RAW_IG_SESSION = os.environ.get("IG_SESSION_ID", "").strip()
-IG_SESSION_ID = urllib.parse.unquote(RAW_IG_SESSION)
 STATE_FILE = "posted_urls.json"
 
 INSTAGRAM_USERNAME = "hacknovate.abesit"
 X_USERNAME = "hacknovate"
+LINKEDIN_SLUG = "hacknovate"
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+}
 
 
 def load_posted():
@@ -45,40 +49,26 @@ def send_to_discord(platform, link, caption=""):
 
 def fetch_instagram_posts(username, limit=5):
     items = []
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "x-ig-app-id": "936619743392459",
-        "Accept": "*/*",
-        "Referer": f"https://www.instagram.com/{username}/",
-    }
-    cookies = {"sessionid": IG_SESSION_ID} if IG_SESSION_ID else {}
-
-    try:
-        url = f"https://www.instagram.com/api/v1/users/web_profile_info/?username={username}"
-        resp = requests.get(url, headers=headers, cookies=cookies, timeout=15)
-        print(f"[Instagram HTTP] status={resp.status_code}")
-        if resp.status_code == 200:
-            data = resp.json()
-            edges = (
-                data.get("data", {})
-                .get("user", {})
-                .get("edge_owner_to_timeline_media", {})
-                .get("edges", [])
-            )
-            for edge in edges[:limit]:
-                node = edge.get("node", {})
-                shortcode = node.get("shortcode")
-                caption_edges = node.get("edge_media_to_caption", {}).get("edges", [])
-                caption = caption_edges[0]["node"]["text"] if caption_edges else ""
-                if shortcode:
+    # Uses edge reader proxy to bypass Azure 429 block on instagram.com
+    mirrors = [
+        f"https://r.jina.ai/https://www.instagram.com/{username}/",
+        f"https://r.jina.ai/https://imginn.com/{username}/",
+    ]
+    for url in mirrors:
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=20)
+            print(f"[Instagram Mirror] {url.split('/')[2]} status={resp.status_code}")
+            if resp.status_code == 200:
+                codes = list(dict.fromkeys(re.findall(r'/(?:p|reel)/([A-Za-z0-9_-]{8,15})/', resp.text)))
+                for code in codes[:limit]:
                     items.append({
-                        "link": f"https://www.instagram.com/p/{shortcode}/",
-                        "title": caption,
+                        "link": f"https://www.instagram.com/p/{code}/",
+                        "title": "",
                     })
-        else:
-            print(f"[Instagram Body Snippet] {resp.text[:150]}")
-    except Exception as e:
-        print(f"[Instagram Error] {e}")
+                if items:
+                    break
+        except Exception as e:
+            print(f"[Instagram Error] {e}")
 
     print(f"[Instagram] fetched={len(items)}")
     return items
@@ -86,51 +76,69 @@ def fetch_instagram_posts(username, limit=5):
 
 def fetch_x_posts(username, limit=5):
     items = []
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    }
-    try:
-        url = f"https://syndication.twitter.com/srv/timeline-profile/screen-name/{username}"
-        resp = requests.get(url, headers=headers, timeout=15)
-        print(f"[X HTTP] status={resp.status_code}")
-        if resp.status_code == 200:
-            match = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', resp.text)
-            if match:
-                data = json.loads(match.group(1))
-                entries = data.get("props", {}).get("pageProps", {}).get("timeline", {}).get("entries", [])
-                for entry in entries:
-                    if entry.get("type") == "tweet":
-                        tweet = entry.get("content", {}).get("tweet", {})
-                        tweet_id = tweet.get("id_str")
-                        text = tweet.get("full_text") or tweet.get("text") or ""
-                        if tweet_id:
-                            items.append({
-                                "link": f"https://x.com/{username}/status/{tweet_id}",
-                                "title": text,
-                            })
-                        if len(items) >= limit:
-                            break
-    except Exception as e:
-        print(f"[X Error] {e}")
+    # Try public Nitter RSS instances first, then edge mirror fallback
+    rss_mirrors = [
+        f"https://xcancel.com/{username}/rss",
+        f"https://nitter.poast.org/{username}/rss",
+    ]
+    for rss_url in rss_mirrors:
+        try:
+            resp = requests.get(rss_url, headers=HEADERS, timeout=15)
+            print(f"[X RSS] {rss_url.split('/')[2]} status={resp.status_code}")
+            if resp.status_code == 200 and "<item>" in resp.text:
+                feed = feedparser.parse(resp.text)
+                for entry in feed.entries[:limit]:
+                    raw_link = entry.get("link", "")
+                    match = re.search(r'/status/(\d+)', raw_link)
+                    if match:
+                        items.append({
+                            "link": f"https://x.com/{username}/status/{match.group(1)}",
+                            "title": entry.get("title", ""),
+                        })
+                if items:
+                    break
+        except Exception as e:
+            print(f"[X RSS Error] {e}")
+
+    if not items:
+        try:
+            resp = requests.get(f"https://r.jina.ai/https://x.com/{username}", headers=HEADERS, timeout=20)
+            print(f"[X Mirror] status={resp.status_code}")
+            if resp.status_code == 200:
+                ids = list(dict.fromkeys(re.findall(rf'/{username}/status/(\d+)', resp.text, re.IGNORECASE)))
+                for tid in ids[:limit]:
+                    items.append({
+                        "link": f"https://x.com/{username}/status/{tid}",
+                        "title": "",
+                    })
+        except Exception as e:
+            print(f"[X Mirror Error] {e}")
 
     print(f"[X] fetched={len(items)}")
     return items
 
 
-def fetch_linkedin_posts(limit=5):
+def fetch_linkedin_posts(slug, limit=5):
     items = []
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    }
+    # Query DuckDuckGo HTML index to avoid LinkedIn 999 datacenter block
     try:
-        resp = requests.get("https://www.linkedin.com/company/hacknovate/posts/", headers=headers, timeout=15)
-        print(f"[LinkedIn HTTP] status={resp.status_code}")
-        urns = list(dict.fromkeys(re.findall(r'urn:li:(?:activity|ugcPost):(\d+)', resp.text)))
-        for post_id in urns[:limit]:
-            items.append({
-                "link": f"https://www.linkedin.com/feed/update/urn:li:activity:{post_id}/",
-                "title": "New update on Hacknovate LinkedIn",
-            })
+        query = urllib.parse.quote(f"site:linkedin.com/posts/{slug}")
+        ddg_url = f"https://html.duckduckgo.com/html/?q={query}"
+        resp = requests.get(ddg_url, headers=HEADERS, timeout=15)
+        print(f"[LinkedIn DDG] status={resp.status_code}")
+        if resp.status_code == 200:
+            raw_links = re.findall(r'uddg=([^&"]+)', resp.text)
+            seen = set()
+            for encoded_link in raw_links:
+                decoded = urllib.parse.unquote(encoded_link).split("?")[0]
+                if f"linkedin.com/posts/{slug}" in decoded.lower() and decoded not in seen:
+                    seen.add(decoded)
+                    items.append({
+                        "link": decoded,
+                        "title": "New update on Hacknovate LinkedIn",
+                    })
+                    if len(items) >= limit:
+                        break
     except Exception as e:
         print(f"[LinkedIn Error] {e}")
 
@@ -145,7 +153,7 @@ def main():
 
     sources = [
         ("Instagram", fetch_instagram_posts(INSTAGRAM_USERNAME, limit=5)),
-        ("LinkedIn", fetch_linkedin_posts(limit=5)),
+        ("LinkedIn", fetch_linkedin_posts(LINKEDIN_SLUG, limit=5)),
         ("X (Twitter)", fetch_x_posts(X_USERNAME, limit=5)),
     ]
 
