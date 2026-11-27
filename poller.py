@@ -1,15 +1,16 @@
 import json
 import os
+import re
 import urllib.parse
-import feedparser
-import instaloader
 import requests
 
 WEBHOOK_URL = os.environ["WEBHOOK_URL"]
-IG_SESSION_ID = os.environ.get("IG_SESSION_ID", "").strip()
+RAW_IG_SESSION = os.environ.get("IG_SESSION_ID", "").strip()
+IG_SESSION_ID = urllib.parse.unquote(RAW_IG_SESSION)
 STATE_FILE = "posted_urls.json"
 
 INSTAGRAM_USERNAME = "hacknovate.abesit"
+X_USERNAME = "hacknovate"
 
 
 def load_posted():
@@ -22,17 +23,6 @@ def load_posted():
 def save_posted(urls):
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(urls[-200:], f, indent=2)
-
-
-def resolve_url(url):
-    """Converts news.google.com redirect links into actual LinkedIn/X URLs."""
-    if "news.google.com" not in url:
-        return url
-    try:
-        resp = requests.get(url, allow_redirects=True, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
-        return resp.url.split("?")[0]
-    except Exception:
-        return url
 
 
 def send_to_discord(platform, link, caption=""):
@@ -55,47 +45,96 @@ def send_to_discord(platform, link, caption=""):
 
 def fetch_instagram_posts(username, limit=5):
     items = []
-    try:
-        L = instaloader.Instaloader(
-            download_pictures=False,
-            download_videos=False,
-            download_video_thumbnails=False,
-            save_metadata=False,
-            quiet=True,
-        )
-        if IG_SESSION_ID:
-            L.context._session.cookies.set("sessionid", IG_SESSION_ID, domain=".instagram.com")
-            logged_user = L.test_login()
-            if logged_user:
-                L.context.username = logged_user
-                print(f"[Instagram] Authenticated as {logged_user}")
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "x-ig-app-id": "936619743392459",
+        "Accept": "*/*",
+        "Referer": f"https://www.instagram.com/{username}/",
+    }
+    cookies = {"sessionid": IG_SESSION_ID} if IG_SESSION_ID else {}
 
-        profile = instaloader.Profile.from_username(L.context, username)
-        for post in profile.get_posts():
-            items.append({
-                "link": f"https://www.instagram.com/p/{post.shortcode}/",
-                "title": post.caption or "",
-            })
-            if len(items) >= limit:
-                break
+    try:
+        url = f"https://www.instagram.com/api/v1/users/web_profile_info/?username={username}"
+        resp = requests.get(url, headers=headers, cookies=cookies, timeout=15)
+        print(f"[Instagram HTTP] status={resp.status_code}")
+        if resp.status_code == 200:
+            data = resp.json()
+            edges = (
+                data.get("data", {})
+                .get("user", {})
+                .get("edge_owner_to_timeline_media", {})
+                .get("edges", [])
+            )
+            for edge in edges[:limit]:
+                node = edge.get("node", {})
+                shortcode = node.get("shortcode")
+                caption_edges = node.get("edge_media_to_caption", {}).get("edges", [])
+                caption = caption_edges[0]["node"]["text"] if caption_edges else ""
+                if shortcode:
+                    items.append({
+                        "link": f"https://www.instagram.com/p/{shortcode}/",
+                        "title": caption,
+                    })
+        else:
+            print(f"[Instagram Body Snippet] {resp.text[:150]}")
     except Exception as e:
         print(f"[Instagram Error] {e}")
+
     print(f"[Instagram] fetched={len(items)}")
     return items
 
 
-def fetch_google_rss(platform_label, search_query, limit=5):
-    encoded = urllib.parse.quote(search_query)
-    rss_url = f"https://news.google.com/rss/search?q={encoded}&hl=en-IN&gl=IN&ceid=IN:en"
-    feed = feedparser.parse(rss_url)
+def fetch_x_posts(username, limit=5):
     items = []
-    for entry in feed.entries[:limit]:
-        raw_link = entry.get("link", "").strip()
-        title = entry.get("title", "").replace(" - LinkedIn", "").replace(" - LinkedIn India", "").strip()
-        if raw_link:
-            clean_link = resolve_url(raw_link)
-            items.append({"link": clean_link, "title": title})
-    print(f"[{platform_label}] fetched={len(items)}")
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    }
+    try:
+        url = f"https://syndication.twitter.com/srv/timeline-profile/screen-name/{username}"
+        resp = requests.get(url, headers=headers, timeout=15)
+        print(f"[X HTTP] status={resp.status_code}")
+        if resp.status_code == 200:
+            match = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', resp.text)
+            if match:
+                data = json.loads(match.group(1))
+                entries = data.get("props", {}).get("pageProps", {}).get("timeline", {}).get("entries", [])
+                for entry in entries:
+                    if entry.get("type") == "tweet":
+                        tweet = entry.get("content", {}).get("tweet", {})
+                        tweet_id = tweet.get("id_str")
+                        text = tweet.get("full_text") or tweet.get("text") or ""
+                        if tweet_id:
+                            items.append({
+                                "link": f"https://x.com/{username}/status/{tweet_id}",
+                                "title": text,
+                            })
+                        if len(items) >= limit:
+                            break
+    except Exception as e:
+        print(f"[X Error] {e}")
+
+    print(f"[X] fetched={len(items)}")
+    return items
+
+
+def fetch_linkedin_posts(limit=5):
+    items = []
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    }
+    try:
+        resp = requests.get("https://www.linkedin.com/company/hacknovate/posts/", headers=headers, timeout=15)
+        print(f"[LinkedIn HTTP] status={resp.status_code}")
+        urns = list(dict.fromkeys(re.findall(r'urn:li:(?:activity|ugcPost):(\d+)', resp.text)))
+        for post_id in urns[:limit]:
+            items.append({
+                "link": f"https://www.linkedin.com/feed/update/urn:li:activity:{post_id}/",
+                "title": "New update on Hacknovate LinkedIn",
+            })
+    except Exception as e:
+        print(f"[LinkedIn Error] {e}")
+
+    print(f"[LinkedIn] fetched={len(items)}")
     return items
 
 
@@ -106,8 +145,8 @@ def main():
 
     sources = [
         ("Instagram", fetch_instagram_posts(INSTAGRAM_USERNAME, limit=5)),
-        ("LinkedIn", fetch_google_rss("LinkedIn", 'site:linkedin.com/posts/hacknovate', limit=5)),
-        ("X (Twitter)", fetch_google_rss("X", 'site:x.com/hacknovate/status', limit=5)),
+        ("LinkedIn", fetch_linkedin_posts(limit=5)),
+        ("X (Twitter)", fetch_x_posts(X_USERNAME, limit=5)),
     ]
 
     for platform, items in sources:
