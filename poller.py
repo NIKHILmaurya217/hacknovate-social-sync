@@ -24,6 +24,17 @@ def save_posted(urls):
         json.dump(urls[-200:], f, indent=2)
 
 
+def resolve_url(url):
+    """Converts news.google.com redirect links into actual LinkedIn/X URLs."""
+    if "news.google.com" not in url:
+        return url
+    try:
+        resp = requests.get(url, allow_redirects=True, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
+        return resp.url.split("?")[0]
+    except Exception:
+        return url
+
+
 def send_to_discord(platform, link, caption=""):
     clean_caption = caption.strip()
     caption_line = f"> {clean_caption[:220]}\n\n" if clean_caption else ""
@@ -57,7 +68,7 @@ def fetch_instagram_posts(username, limit=5):
             logged_user = L.test_login()
             if logged_user:
                 L.context.username = logged_user
-                print(f"[Instagram] Authenticated via session cookie as {logged_user}")
+                print(f"[Instagram] Authenticated as {logged_user}")
 
         profile = instaloader.Profile.from_username(L.context, username)
         for post in profile.get_posts():
@@ -80,9 +91,10 @@ def fetch_google_rss(platform_label, search_query, limit=5):
     items = []
     for entry in feed.entries[:limit]:
         raw_link = entry.get("link", "").strip()
-        title = entry.get("title", "").strip()
+        title = entry.get("title", "").replace(" - LinkedIn", "").replace(" - LinkedIn India", "").strip()
         if raw_link:
-            items.append({"link": raw_link, "title": title})
+            clean_link = resolve_url(raw_link)
+            items.append({"link": clean_link, "title": title})
     print(f"[{platform_label}] fetched={len(items)}")
     return items
 
@@ -94,8 +106,8 @@ def main():
 
     sources = [
         ("Instagram", fetch_instagram_posts(INSTAGRAM_USERNAME, limit=5)),
-        ("LinkedIn", fetch_google_rss("LinkedIn", 'site:linkedin.com "hacknovate"', limit=5)),
-        ("X (Twitter)", fetch_google_rss("X", 'site:x.com/hacknovate OR site:twitter.com/hacknovate', limit=5)),
+        ("LinkedIn", fetch_google_rss("LinkedIn", 'site:linkedin.com/posts/hacknovate', limit=5)),
+        ("X (Twitter)", fetch_google_rss("X", 'site:x.com/hacknovate/status', limit=5)),
     ]
 
     for platform, items in sources:
