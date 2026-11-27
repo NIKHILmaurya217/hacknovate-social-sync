@@ -26,6 +26,7 @@ jobs:
       - name: Run social poller
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          IG_SESSION_ID: ${{ secrets.IG_SESSION_ID }}
         run: python poller.py
 
       - name: Save state to Git
