@@ -6,18 +6,10 @@ import instaloader
 import requests
 
 WEBHOOK_URL = os.environ["WEBHOOK_URL"]
+IG_SESSION_ID = os.environ.get("IG_SESSION_ID", "").strip()
 STATE_FILE = "posted_urls.json"
 
 INSTAGRAM_USERNAME = "hacknovate.abesit"
-LINKEDIN_COMPANY_SLUG = "hacknovate"
-X_USERNAME = "hacknovate"
-
-# Working public Nitter RSS mirrors for X (fallback order)
-NITTER_MIRRORS = [
-    "https://nitter.privacydev.net",
-    "https://nitter.poast.org",
-    "https://nitter.cz",
-]
 
 
 def load_posted():
@@ -46,6 +38,7 @@ def send_to_discord(platform, link, caption=""):
         ),
     }
     resp = requests.post(WEBHOOK_URL, json=payload, timeout=15)
+    print(f"[Discord {platform}] status={resp.status_code}")
     return resp.status_code in (200, 204)
 
 
@@ -59,6 +52,13 @@ def fetch_instagram_posts(username, limit=5):
             save_metadata=False,
             quiet=True,
         )
+        if IG_SESSION_ID:
+            L.context._session.cookies.set("sessionid", IG_SESSION_ID, domain=".instagram.com")
+            logged_user = L.test_login()
+            if logged_user:
+                L.context.username = logged_user
+                print(f"[Instagram] Authenticated via session cookie as {logged_user}")
+
         profile = instaloader.Profile.from_username(L.context, username)
         for post in profile.get_posts():
             items.append({
@@ -69,50 +69,21 @@ def fetch_instagram_posts(username, limit=5):
                 break
     except Exception as e:
         print(f"[Instagram Error] {e}")
+    print(f"[Instagram] fetched={len(items)}")
     return items
 
 
-def fetch_linkedin_posts(company_slug, limit=5):
-    query = urllib.parse.quote(f"site:linkedin.com/posts/{company_slug}")
-    rss_url = f"https://news.google.com/rss/search?q={query}&hl=en-IN&gl=IN&ceid=IN:en"
+def fetch_google_rss(platform_label, search_query, limit=5):
+    encoded = urllib.parse.quote(search_query)
+    rss_url = f"https://news.google.com/rss/search?q={encoded}&hl=en-IN&gl=IN&ceid=IN:en"
     feed = feedparser.parse(rss_url)
     items = []
-    for entry in feed.entries[:limit]:
-        raw_link = entry.get("link", "").strip()
-        title = entry.get("title", "").replace(" - LinkedIn", "").strip()
-        if raw_link:
-            items.append({"link": raw_link, "title": title})
-    return items
-
-
-def fetch_x_posts(username, limit=5):
-    items = []
-    # Try public Nitter RSS mirrors first (converts link back to x.com so Discord embeds video/post cleanly)
-    for mirror in NITTER_MIRRORS:
-        try:
-            feed = feedparser.parse(f"{mirror}/{username}/rss")
-            if feed.entries:
-                for entry in feed.entries[:limit]:
-                    raw_link = entry.get("link", "").strip()
-                    # Convert nitter URL -> x.com URL for clean Discord preview
-                    clean_link = raw_link.replace(mirror, "https://x.com").split("#")[0]
-                    title = entry.get("title", "").strip()
-                    if clean_link:
-                        items.append({"link": clean_link, "title": title})
-                if items:
-                    return items
-        except Exception as e:
-            print(f"[X Mirror Error - {mirror}] {e}")
-
-    # Fallback: Google index for x.com/hacknovate/status
-    query = urllib.parse.quote(f"site:x.com/{username}/status")
-    rss_url = f"https://news.google.com/rss/search?q={query}&hl=en-IN&gl=IN&ceid=IN:en"
-    feed = feedparser.parse(rss_url)
     for entry in feed.entries[:limit]:
         raw_link = entry.get("link", "").strip()
         title = entry.get("title", "").strip()
         if raw_link:
             items.append({"link": raw_link, "title": title})
+    print(f"[{platform_label}] fetched={len(items)}")
     return items
 
 
@@ -123,8 +94,8 @@ def main():
 
     sources = [
         ("Instagram", fetch_instagram_posts(INSTAGRAM_USERNAME, limit=5)),
-        ("LinkedIn", fetch_linkedin_posts(LINKEDIN_COMPANY_SLUG, limit=5)),
-        ("X (Twitter)", fetch_x_posts(X_USERNAME, limit=5)),
+        ("LinkedIn", fetch_google_rss("LinkedIn", 'site:linkedin.com "hacknovate"', limit=5)),
+        ("X (Twitter)", fetch_google_rss("X", 'site:x.com/hacknovate OR site:twitter.com/hacknovate', limit=5)),
     ]
 
     for platform, items in sources:
