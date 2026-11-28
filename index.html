@@ -17,6 +17,8 @@
       --text: #e8f5ee;
       --muted: #82a391;
       --danger: #ff6b6b;
+      --discord-card: #1e2124;
+      --discord-link: #00a8fc;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
     body {
@@ -29,7 +31,7 @@
       display: flex; align-items: center; justify-content: center; padding: 20px;
     }
     .container {
-      width: 100%; max-width: 500px; background: var(--surface);
+      width: 100%; max-width: 520px; background: var(--surface);
       border: 1px solid var(--border); border-radius: 16px; padding: 26px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
     }
@@ -52,14 +54,34 @@
       background: var(--surface-2); color: var(--text); font-size: 0.92rem; outline: none;
     }
     select:focus, input:focus, textarea:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-glow); }
-    textarea { resize: vertical; min-height: 82px; line-height: 1.45; }
+    textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
     .char-count { font-size: 0.74rem; color: var(--muted); }
-    .preview-box {
-      background: #080f0b; border: 1px dashed var(--border); border-radius: 10px;
-      padding: 12px 14px; margin-bottom: 18px; font-size: 0.82rem; color: #c5dfd0;
-      line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+
+    /* Visual Discord Embed Card Preview */
+    .preview-wrapper { margin-bottom: 18px; }
+    .discord-card {
+      display: block; text-decoration: none;
+      background: var(--discord-card); border-left: 4px solid var(--accent);
+      border-radius: 8px; padding: 14px 16px; transition: transform 0.12s, background 0.12s;
     }
-    .preview-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; display: block; }
+    .discord-card:hover { background: #23272a; }
+    .dc-author { font-size: 0.78rem; font-weight: 600; color: #ffffff; margin-bottom: 6px; }
+    .dc-title { font-size: 0.96rem; font-weight: 700; color: var(--discord-link); margin-bottom: 8px; line-height: 1.35; }
+    .dc-body { font-size: 0.84rem; color: #dcddde; line-height: 1.45; white-space: pre-line; margin-bottom: 12px; }
+    .dc-cta {
+      display: inline-block; background: rgba(34, 211, 101, 0.14);
+      border: 1px solid rgba(34, 211, 101, 0.45); color: var(--accent);
+      font-size: 0.78rem; font-weight: 700; padding: 7px 12px; border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .dc-image {
+      width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; display: block;
+    }
+    .dc-placeholder {
+      background: #14171a; border: 1px dashed #2f3439; border-radius: 6px;
+      padding: 18px; text-align: center; font-size: 0.8rem; color: var(--muted);
+    }
+
     .btn-primary {
       width: 100%; padding: 13px; border: none; border-radius: 10px;
       background: var(--accent); color: #031209; font-weight: 700; font-size: 0.95rem; cursor: pointer;
@@ -92,7 +114,7 @@
         <label for="passcode">Team Passcode</label>
         <span class="char-count">Saved locally after first drop</span>
       </div>
-      <input type="password" id="passcode" placeholder="Enter team passcode..." />
+      <input type="password" id="passcode" placeholder="Enter team passcode..." oninput="schedulePreviewFetch()" />
     </div>
 
     <div class="field">
@@ -100,7 +122,7 @@
         <label for="platform">Platform</label>
         <button type="button" id="resetPasscodeBtn" class="action-link" style="display:none;" onclick="resetPasscode()">Change Passcode</button>
       </div>
-      <select id="platform" onchange="updatePreview()">
+      <select id="platform" onchange="renderCardPreview()">
         <option value="Instagram">Instagram (@hacknovate.abesit)</option>
         <option value="LinkedIn">LinkedIn (hacknovate)</option>
         <option value="X (Twitter)">X / Twitter (@hacknovate)</option>
@@ -117,15 +139,26 @@
 
     <div class="field">
       <div class="label-row">
-        <label for="caption">Caption / Highlight (Optional)</label>
+        <label for="caption">Custom Caption Override (Optional — auto-fetched if blank)</label>
         <span id="charCount" class="char-count">0 / 220</span>
       </div>
-      <textarea id="caption" maxlength="220" placeholder="Add a short hook or announcement summary..." oninput="updatePreview()"></textarea>
+      <textarea id="caption" maxlength="220" placeholder="Leave blank to auto-extract caption from post..." oninput="renderCardPreview()"></textarea>
     </div>
 
-    <div class="preview-box">
-      <span class="preview-title">Live Discord Preview (H.E.R.B.I.E.)</span>
-      <div id="previewText"></div>
+    <div class="preview-wrapper">
+      <div class="label-row">
+        <label>Live Discord Card Preview</label>
+        <span id="previewState" class="char-count">Paste a URL to preview</span>
+      </div>
+      <a id="discordCard" class="discord-card" href="#" target="_blank" rel="noopener noreferrer" onclick="return Boolean(postUrlInput.value.trim())">
+        <div id="dcAuthor" class="dc-author">Instagram • @hacknovate.abesit</div>
+        <div id="dcTitle" class="dc-title">New Instagram Update — Hacknovate 8.0</div>
+        <div id="dcBody" class="dc-body">Paste a post link above to automatically pull its caption and cover banner.</div>
+        <span id="dcCta" class="dc-cta">OPEN POST ON INSTAGRAM ↗</span>
+        <div id="dcMedia">
+          <div class="dc-placeholder">Post cover image will appear here</div>
+        </div>
+      </a>
     </div>
 
     <button type="button" id="submitBtn" class="btn-primary" onclick="publishPost()">Drop to Discord</button>
@@ -152,8 +185,11 @@
     const postUrlInput = document.getElementById("postUrl");
     const captionInput = document.getElementById("caption");
     const charCountEl = document.getElementById("charCount");
-    const previewTextEl = document.getElementById("previewText");
+    const previewStateEl = document.getElementById("previewState");
     const statusEl = document.getElementById("status");
+
+    let fetchedMeta = { headline: "", body: "", image: "" };
+    let debounceTimer = null;
 
     function init() {
       const saved = localStorage.getItem(PASSCODE_KEY);
@@ -162,7 +198,7 @@
         passcodeField.style.display = "none";
         resetPasscodeBtn.style.display = "inline";
       }
-      updatePreview();
+      renderCardPreview();
       renderHistory();
     }
 
@@ -177,8 +213,9 @@
     function cleanUrl(raw) {
       try {
         const u = new URL(raw.trim());
-        ["igsh", "igshid", "utm_source", "utm_medium", "utm_campaign", "s", "t", "rcm"].forEach(p => u.searchParams.delete(p));
-        return u.toString();
+        u.search = "";
+        u.hash = "";
+        return u.toString().replace(/\/+$/, "") + "/";
       } catch {
         return raw.trim();
       }
@@ -189,25 +226,97 @@
       if (val.includes("instagram.com")) platformSelect.value = "Instagram";
       else if (val.includes("linkedin.com")) platformSelect.value = "LinkedIn";
       else if (val.includes("x.com") || val.includes("twitter.com")) platformSelect.value = "X (Twitter)";
-      updatePreview();
+      fetchedMeta = { headline: "", body: "", image: "" };
+      renderCardPreview();
+      schedulePreviewFetch();
+    }
+
+    function schedulePreviewFetch() {
+      clearTimeout(debounceTimer);
+      const url = postUrlInput.value.trim();
+      const passcode = passcodeInput.value.trim();
+      if (!url.startsWith("http") || !passcode) return;
+      debounceTimer = setTimeout(fetchLivePreview, 500);
+    }
+
+    async function fetchLivePreview() {
+      const passcode = passcodeInput.value.trim();
+      const cleanedLink = cleanUrl(postUrlInput.value);
+      if (!passcode || !cleanedLink.startsWith("http")) return;
+
+      previewStateEl.textContent = "Fetching post preview...";
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            passcode,
+            platform: platformSelect.value,
+            postUrl: cleanedLink,
+            caption: captionInput.value.trim(),
+            previewOnly: true,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.card) {
+          fetchedMeta = data.card;
+          previewStateEl.textContent = "Live preview ready";
+          renderCardPreview();
+        } else {
+          previewStateEl.textContent = data.error || "Preview unavailable";
+        }
+      } catch {
+        previewStateEl.textContent = "Preview unavailable";
+      }
     }
 
     async function pasteFromClipboard() {
       try {
         const text = await navigator.clipboard.readText();
-        if (text) { postUrlInput.value = text.trim(); handleUrlInput(); }
-      } catch { postUrlInput.focus(); }
+        if (text) {
+          postUrlInput.value = text.trim();
+          handleUrlInput();
+        }
+      } catch {
+        postUrlInput.focus();
+      }
     }
 
-    function updatePreview() {
+    function renderCardPreview() {
       const platform = platformSelect.value;
-      const cleanedLink = cleanUrl(postUrlInput.value) || "https://...";
-      const caption = captionInput.value.trim();
-      const captionBlock = caption ? `> ${caption}\n\n` : "";
-      charCountEl.textContent = `${caption.length} / 220`;
-      previewTextEl.textContent =
-        `<:greenfire:1573389284101202003> **NEW DROP ON ${platform.toUpperCase()} — HACKNOVATE 8.0**\n\n` +
-        `${captionBlock}🔗 **Watch & Engage:** ${cleanedLink}`;
+      const cleanedLink = cleanUrl(postUrlInput.value);
+      const manualCaption = captionInput.value.trim();
+      charCountEl.textContent = `${manualCaption.length} / 220`;
+
+      const metaMap = {
+        Instagram: { author: "Instagram • @hacknovate.abesit", cta: "OPEN POST ON INSTAGRAM ↗" },
+        LinkedIn: { author: "LinkedIn • Hacknovate • ABESIT", cta: "OPEN POST ON LINKEDIN ↗" },
+        "X (Twitter)": { author: "X (Twitter) • @hacknovate", cta: "OPEN POST ON X ↗" },
+      };
+      const cfg = metaMap[platform] || { author: platform, cta: "OPEN POST ↗" };
+
+      document.getElementById("discordCard").href = cleanedLink || "#";
+      document.getElementById("dcAuthor").textContent = cfg.author;
+      document.getElementById("dcCta").textContent = cfg.cta;
+
+      if (manualCaption) {
+        const parts = manualCaption.split(/\n+/);
+        document.getElementById("dcTitle").textContent = parts[0];
+        document.getElementById("dcBody").textContent = parts.slice(1).join("\n\n") || "Click the card to open the full post.";
+      } else if (fetchedMeta.headline) {
+        document.getElementById("dcTitle").textContent = fetchedMeta.headline;
+        document.getElementById("dcBody").textContent = fetchedMeta.body || "Click the card to open the full post.";
+      } else {
+        document.getElementById("dcTitle").textContent = `New ${platform} Update — Hacknovate 8.0`;
+        document.getElementById("dcBody").textContent = "Paste a post link above to automatically pull its caption and cover banner.";
+      }
+
+      const mediaEl = document.getElementById("dcMedia");
+      if (fetchedMeta.image) {
+        mediaEl.innerHTML = `<img class="dc-image" src="${fetchedMeta.image}" alt="Post banner" />`;
+      } else {
+        mediaEl.innerHTML = `<div class="dc-placeholder">Post cover image will appear here</div>`;
+      }
     }
 
     function saveHistory(platform, link) {
@@ -222,14 +331,21 @@
       const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
       const section = document.getElementById("historySection");
       const list = document.getElementById("historyList");
-      if (!items.length) { section.style.display = "none"; return; }
+      if (!items.length) {
+        section.style.display = "none";
+        return;
+      }
       section.style.display = "block";
-      list.innerHTML = items.map(item => `
+      list.innerHTML = items
+        .map(
+          (item) => `
         <li class="history-item">
           <a href="${item.link}" target="_blank" rel="noopener noreferrer">${item.link}</a>
           <span class="history-meta">${item.platform} · ${item.time}</span>
         </li>
-      `).join("");
+      `
+        )
+        .join("");
     }
 
     function clearHistory() {
@@ -258,9 +374,18 @@
       }
 
       const cleanedLink = cleanUrl(rawUrl);
+
+      // Local duplicate check before hitting network
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      if (history.some((h) => h.link === cleanedLink)) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Duplicate blocked: You already dropped this link!";
+        return;
+      }
+
       btn.disabled = true;
       statusEl.style.color = "var(--muted)";
-      statusEl.textContent = "Publishing to #🌐║social-updates...";
+      statusEl.textContent = "Publishing card to #🌐║social-updates...";
 
       try {
         const res = await fetch(WORKER_URL, {
@@ -270,8 +395,8 @@
             passcode,
             platform: platformSelect.value,
             postUrl: cleanedLink,
-            caption: captionInput.value.trim()
-          })
+            caption: captionInput.value.trim(),
+          }),
         });
 
         const data = await res.json();
@@ -284,7 +409,9 @@
           saveHistory(platformSelect.value, cleanedLink);
           postUrlInput.value = "";
           captionInput.value = "";
-          updatePreview();
+          fetchedMeta = { headline: "", body: "", image: "" };
+          previewStateEl.textContent = "Paste a URL to preview";
+          renderCardPreview();
         } else {
           statusEl.style.color = "var(--danger)";
           statusEl.textContent = data.error || "Failed to publish.";
