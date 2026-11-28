@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hacknovate 8.0 — Social Drop Publisher</title>
+  <style>
+    :root {
+      --bg: #050a07;
+      --surface: #0b140f;
+      --surface-2: #101d16;
+      --border: #1d3b2b;
+      --border-focus: #22d365;
+      --accent: #22d365;
+      --accent-hover: #19b854;
+      --accent-glow: rgba(34, 211, 101, 0.16);
+      --text: #e8f5ee;
+      --muted: #82a391;
+      --danger: #ff6b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 101, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(34, 211, 101, 0.06), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border: 1px solid rgba(34, 211, 101, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .channel-tag {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .action-link {
+      font-size: 0.75rem;
+      color: var(--accent);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      width: auto;
+      font-weight: 500;
+    }
+
+    .action-link:hover {
+      text-decoration: underline;
+      background: none;
+    }
+
+    select, input, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.45;
+    }
+
+    .char-count {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .preview-box {
+      background: #080f0b;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 0.82rem;
+      color: #c5dfd0;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .preview-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #031209;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      text-align: center;
+      min-height: 20px;
+      font-weight: 500;
+    }
+
+    .history {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .history-item a {
+      color: var(--accent);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 280px;
+    }
+
+    .history-item a:hover {
+      text-decoration: underline;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.74rem;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span class="badge">Hacknovate 8.0</span>
+      <span class="channel-tag">#🌐║social-updates</span>
+    </div>
+    <h1>Social Drop Publisher</h1>
+    <p class="subtitle">Broadcast new Instagram, LinkedIn, or X posts directly to Discord.</p>
+
+    <div class="field" id="webhookField">
+      <div class="label-row">
+        <label for="webhook">Discord Webhook URL</label>
+        <span class="char-count">Stored locally in browser</span>
+      </div>
+      <input type="password" id="webhook" placeholder="https://discord.com/api/webhooks/..." />
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="platform">Platform</label>
+        <button type="button" id="resetWebhookBtn" class="action-link" style="display:none;" onclick="resetWebhook()">Change Webhook</button>
+      </div>
+      <select id="platform" onchange="updatePreview()">
+        <option value="Instagram">Instagram (@hacknovate.abesit)</option>
+        <option value="LinkedIn">LinkedIn (hacknovate)</option>
+        <option value="X (Twitter)">X / Twitter (@hacknovate)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="postUrl">Post URL</label>
+        <button type="button" class="action-link" onclick="pasteFromClipboard()">Paste Link</button>
+      </div>
+      <input type="url" id="postUrl" placeholder="https://www.instagram.com/p/..." oninput="handleUrlInput()" />
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="caption">Caption / Highlight (Optional)</label>
+        <span id="charCount" class="char-count">0 / 220</span>
+      </div>
+      <textarea id="caption" maxlength="220" placeholder="Add a short hook or announcement summary..." oninput="updatePreview()"></textarea>
+    </div>
+
+    <div class="preview-box">
+      <span class="preview-title">Live Discord Preview (H.E.R.B.I.E.)</span>
+      <div id="previewText"></div>
+    </div>
+
+    <button type="button" id="submitBtn" class="btn-primary" onclick="publishPost()">Drop to Discord</button>
+    <div id="status" class="status"></div>
+
+    <div class="history" id="historySection" style="display:none;">
+      <div class="history-header">
+        <label>Recent Drops (This Browser)</label>
+        <button type="button" class="action-link" onclick="clearHistory()">Clear</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const WEBHOOK_KEY = "hacknovate_discord_webhook";
+    const HISTORY_KEY = "hacknovate_drop_history";
+
+    const webhookInput = document.getElementById("webhook");
+    const webhookField = document.getElementById("webhookField");
+    const resetWebhookBtn = document.getElementById("resetWebhookBtn");
+    const platformSelect = document.getElementById("platform");
+    const postUrlInput = document.getElementById("postUrl");
+    const captionInput = document.getElementById("caption");
+    const charCountEl = document.getElementById("charCount");
+    const previewTextEl = document.getElementById("previewText");
+    const statusEl = document.getElementById("status");
+
+    function init() {
+      const saved = localStorage.getItem(WEBHOOK_KEY);
+      if (saved) {
+        webhookInput.value = saved;
+        webhookField.style.display = "none";
+        resetWebhookBtn.style.display = "inline";
+      }
+      updatePreview();
+      renderHistory();
+    }
+
+    function resetWebhook() {
+      localStorage.removeItem(WEBHOOK_KEY);
+      webhookInput.value = "";
+      webhookField.style.display = "block";
+      resetWebhookBtn.style.display = "none";
+      webhookInput.focus();
+    }
+
+    function cleanUrl(raw) {
+      try {
+        const u = new URL(raw.trim());
+        // Strip common tracking query parameters while keeping essential IDs
+        const stripParams = ["igsh", "igshid", "utm_source", "utm_medium", "utm_campaign", "s", "t", "rcm"];
+        stripParams.forEach(p => u.searchParams.delete(p));
+        return u.toString();
+      } catch {
+        return raw.trim();
+      }
+    }
+
+    function handleUrlInput() {
+      const val = postUrlInput.value.toLowerCase();
+      if (val.includes("instagram.com")) {
+        platformSelect.value = "Instagram";
+      } else if (val.includes("linkedin.com")) {
+        platformSelect.value = "LinkedIn";
+      } else if (val.includes("x.com") || val.includes("twitter.com")) {
+        platformSelect.value = "X (Twitter)";
+      }
+      updatePreview();
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          postUrlInput.value = text.trim();
+          handleUrlInput();
+        }
+      } catch {
+        postUrlInput.focus();
+      }
+    }
+
+    function buildDiscordMessage() {
+      const platform = platformSelect.value;
+      const cleanedLink = cleanUrl(postUrlInput.value) || "https://...";
+      const caption = captionInput.value.trim();
+      const captionBlock = caption ? `> ${caption}\n\n` : "";
+
+      return (
+        `<:greenfire:1573389284101202003> **NEW DROP ON ${platform.toUpperCase()} — HACKNOVATE 8.0**\n\n` +
+        `${captionBlock}` +
+        `🔗 **Watch & Engage:** ${cleanedLink}`
+      );
+    }
+
+    function updatePreview() {
+      charCountEl.textContent = `${captionInput.value.length} / 220`;
+      previewTextEl.textContent = buildDiscordMessage();
+    }
+
+    function saveHistory(platform, link) {
+      const existing = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      existing.unshift({ platform, link, time });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(existing.slice(0, 5)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      const section = document.getElementById("historySection");
+      const list = document.getElementById("historyList");
+
+      if (!items.length) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      list.innerHTML = items.map(item => `
+        <li class="history-item">
+          <a href="${item.link}" target="_blank" rel="noopener noreferrer">${item.link}</a>
+          <span class="history-meta">${item.platform} · ${item.time}</span>
+        </li>
+      `).join("");
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+
+    async function publishPost() {
+      const webhook = webhookInput.value.trim();
+      const rawUrl = postUrlInput.value.trim();
+      const btn = document.getElementById("submitBtn");
+
+      if (!webhook.startsWith("https://discord.com/api/webhooks/")) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Please enter a valid Discord Webhook URL.";
+        webhookField.style.display = "block";
+        webhookInput.focus();
+        return;
+      }
+
+      if (!rawUrl || !rawUrl.startsWith("http")) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Please enter a valid Post URL.";
+        postUrlInput.focus();
+        return;
+      }
+
+      localStorage.setItem(WEBHOOK_KEY, webhook);
+      webhookField.style.display = "none";
+      resetWebhookBtn.style.display = "inline";
+
+      const cleanedLink = cleanUrl(rawUrl);
+      const payload = {
+        username: "H.E.R.B.I.E.",
+        avatar_url: "https://cdn.discordapp.com/emojis/1573387822755356753.png?size=128",
+        content: buildDiscordMessage()
+      };
+
+      btn.disabled = true;
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "Publishing to #🌐║social-updates...";
+
+      try {
+        const res = await fetch(webhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok || res.status === 204) {
+          statusEl.style.color = "var(--accent)";
+          statusEl.textContent = "Dropped into #🌐║social-updates!";
+          saveHistory(platformSelect.value, cleanedLink);
+          postUrlInput.value = "";
+          captionInput.value = "";
+          updatePreview();
+        } else {
+          statusEl.style.color = "var(--danger)";
+          statusEl.textContent = `Discord returned HTTP ${res.status}. Verify your webhook URL.`;
+        }
+      } catch {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Network error while contacting Discord.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
