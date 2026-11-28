@@ -107,7 +107,7 @@
       <span class="channel-tag">#🌐║social-updates</span>
     </div>
     <h1>Social Drop Publisher</h1>
-    <p class="subtitle">Broadcast new Instagram, LinkedIn, or X posts directly to Discord.</p>
+    <p class="subtitle">Broadcast new Instagram, LinkedIn, X, YouTube, or Facebook posts directly to Discord.</p>
 
     <div class="field" id="passcodeField">
       <div class="label-row">
@@ -126,15 +126,17 @@
         <option value="Instagram">Instagram (@hacknovate.abesit)</option>
         <option value="LinkedIn">LinkedIn (hacknovate)</option>
         <option value="X (Twitter)">X / Twitter (@hacknovate)</option>
+        <option value="YouTube">YouTube (Hacknovate ABESIT)</option>
+        <option value="Facebook">Facebook (Hacknovate ABESIT)</option>
       </select>
     </div>
 
     <div class="field">
       <div class="label-row">
-        <label for="postUrl">Post URL</label>
+        <label for="postUrl">Post / Video URL</label>
         <button type="button" class="action-link" onclick="pasteFromClipboard()">Paste Link</button>
       </div>
-      <input type="url" id="postUrl" placeholder="https://www.instagram.com/p/..." oninput="handleUrlInput()" />
+      <input type="url" id="postUrl" placeholder="https://www.instagram.com/p/... or https://youtu.be/..." oninput="handleUrlInput()" />
     </div>
 
     <div class="field">
@@ -142,7 +144,7 @@
         <label for="caption">Custom Caption Override (Optional — auto-fetched if blank)</label>
         <span id="charCount" class="char-count">0 / 220</span>
       </div>
-      <textarea id="caption" maxlength="220" placeholder="Leave blank to auto-extract caption from post..." oninput="renderCardPreview()"></textarea>
+      <textarea id="caption" maxlength="220" placeholder="Leave blank to auto-extract caption/title from post..." oninput="renderCardPreview()"></textarea>
     </div>
 
     <div class="preview-wrapper">
@@ -153,7 +155,7 @@
       <a id="discordCard" class="discord-card" href="#" target="_blank" rel="noopener noreferrer" onclick="return Boolean(postUrlInput.value.trim())">
         <div id="dcAuthor" class="dc-author">Instagram • @hacknovate.abesit</div>
         <div id="dcTitle" class="dc-title">New Instagram Update — Hacknovate 8.0</div>
-        <div id="dcBody" class="dc-body">Paste a post link above to automatically pull its caption and cover banner.</div>
+        <div id="dcBody" class="dc-body">Paste a post or video link above to automatically pull its caption and cover banner.</div>
         <span id="dcCta" class="dc-cta">OPEN POST ON INSTAGRAM ↗</span>
         <div id="dcMedia">
           <div class="dc-placeholder">Post cover image will appear here</div>
@@ -213,6 +215,22 @@
     function cleanUrl(raw) {
       try {
         const u = new URL(raw.trim());
+        if (u.hostname.includes("youtube.com") && u.pathname === "/watch" && u.searchParams.get("v")) {
+          return `https://www.youtube.com/watch?v=${u.searchParams.get("v")}`;
+        }
+        if (u.hostname === "youtu.be") {
+          const vid = u.pathname.replace(/^\/+/, "").split("/")[0];
+          if (vid) return `https://www.youtube.com/watch?v=${vid}`;
+        }
+        if (u.hostname.includes("facebook.com") && (u.searchParams.get("v") || u.searchParams.get("story_fbid"))) {
+          const keep = new URLSearchParams();
+          if (u.searchParams.get("v")) keep.set("v", u.searchParams.get("v"));
+          if (u.searchParams.get("story_fbid")) keep.set("story_fbid", u.searchParams.get("story_fbid"));
+          if (u.searchParams.get("id")) keep.set("id", u.searchParams.get("id"));
+          u.search = keep.toString();
+          u.hash = "";
+          return u.toString();
+        }
         u.search = "";
         u.hash = "";
         return u.toString().replace(/\/+$/, "") + "/";
@@ -226,6 +244,9 @@
       if (val.includes("instagram.com")) platformSelect.value = "Instagram";
       else if (val.includes("linkedin.com")) platformSelect.value = "LinkedIn";
       else if (val.includes("x.com") || val.includes("twitter.com")) platformSelect.value = "X (Twitter)";
+      else if (val.includes("youtube.com") || val.includes("youtu.be")) platformSelect.value = "YouTube";
+      else if (val.includes("facebook.com") || val.includes("fb.watch")) platformSelect.value = "Facebook";
+
       fetchedMeta = { headline: "", body: "", image: "" };
       renderCardPreview();
       schedulePreviewFetch();
@@ -289,13 +310,17 @@
       charCountEl.textContent = `${manualCaption.length} / 220`;
 
       const metaMap = {
-        Instagram: { author: "Instagram • @hacknovate.abesit", cta: "OPEN POST ON INSTAGRAM ↗" },
-        LinkedIn: { author: "LinkedIn • Hacknovate • ABESIT", cta: "OPEN POST ON LINKEDIN ↗" },
-        "X (Twitter)": { author: "X (Twitter) • @hacknovate", cta: "OPEN POST ON X ↗" },
+        Instagram: { author: "Instagram • @hacknovate.abesit", cta: "OPEN POST ON INSTAGRAM ↗", color: "#22d365" },
+        LinkedIn: { author: "LinkedIn • Hacknovate • ABESIT", cta: "OPEN POST ON LINKEDIN ↗", color: "#10b981" },
+        "X (Twitter)": { author: "X (Twitter) • @hacknovate", cta: "OPEN POST ON X ↗", color: "#34d399" },
+        YouTube: { author: "YouTube • Hacknovate • ABESIT", cta: "WATCH ON YOUTUBE ↗", color: "#ff0033" },
+        Facebook: { author: "Facebook • Hacknovate • ABESIT", cta: "VIEW POST ON FACEBOOK ↗", color: "#1877f2" },
       };
-      const cfg = metaMap[platform] || { author: platform, cta: "OPEN POST ↗" };
+      const cfg = metaMap[platform] || { author: platform, cta: "OPEN POST ↗", color: "#22d365" };
 
-      document.getElementById("discordCard").href = cleanedLink || "#";
+      const cardEl = document.getElementById("discordCard");
+      cardEl.href = cleanedLink || "#";
+      cardEl.style.borderLeftColor = cfg.color;
       document.getElementById("dcAuthor").textContent = cfg.author;
       document.getElementById("dcCta").textContent = cfg.cta;
 
@@ -308,7 +333,7 @@
         document.getElementById("dcBody").textContent = fetchedMeta.body || "Click the card to open the full post.";
       } else {
         document.getElementById("dcTitle").textContent = `New ${platform} Update — Hacknovate 8.0`;
-        document.getElementById("dcBody").textContent = "Paste a post link above to automatically pull its caption and cover banner.";
+        document.getElementById("dcBody").textContent = "Paste a post or video link above to automatically pull its caption and cover banner.";
       }
 
       const mediaEl = document.getElementById("dcMedia");
@@ -368,14 +393,13 @@
 
       if (!rawUrl || !rawUrl.startsWith("http")) {
         statusEl.style.color = "var(--danger)";
-        statusEl.textContent = "Enter a valid Post URL.";
+        statusEl.textContent = "Enter a valid Post or Video URL.";
         postUrlInput.focus();
         return;
       }
 
       const cleanedLink = cleanUrl(rawUrl);
 
-      // Local duplicate check before hitting network
       const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
       if (history.some((h) => h.link === cleanedLink)) {
         statusEl.style.color = "var(--danger)";
