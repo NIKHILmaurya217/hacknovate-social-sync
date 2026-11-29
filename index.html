@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050a07" />
   <title>Hacknovate 8.0 — Social Drop Publisher</title>
   <style>
     :root {
@@ -20,84 +21,370 @@
       --discord-card: #1e2124;
       --discord-link: #00a8fc;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+
     body {
-      min-height: 100vh;
+      min-height: 100dvh;
       background:
-        radial-gradient(circle at 15% 15%, rgba(34, 211, 101, 0.08), transparent 40%),
-        radial-gradient(circle at 85% 85%, rgba(34, 211, 101, 0.06), transparent 40%),
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 101, 0.08), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(34, 211, 101, 0.06), transparent 45%),
         var(--bg);
       color: var(--text);
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
     }
+
+    @media (min-width: 560px) {
+      body {
+        align-items: center;
+        padding: 24px;
+      }
+    }
+
     .container {
-      width: 100%; max-width: 520px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 16px; padding: 26px;
+      width: 100%;
+      max-width: 520px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 18px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
     }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .badge {
-      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--accent); background: var(--accent-glow);
-      border: 1px solid rgba(34, 211, 101, 0.35); padding: 4px 10px; border-radius: 999px;
-    }
-    .channel-tag { font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    h1 { font-size: 1.4rem; font-weight: 700; margin-top: 10px; margin-bottom: 4px; }
-    .subtitle { font-size: 0.85rem; color: var(--muted); margin-bottom: 22px; }
-    .field { margin-bottom: 16px; }
-    .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-    .action-link { font-size: 0.75rem; color: var(--accent); cursor: pointer; background: none; border: none; padding: 0; font-weight: 500; }
-    .action-link:hover { text-decoration: underline; }
-    select, input, textarea {
-      width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); font-size: 0.92rem; outline: none;
-    }
-    select:focus, input:focus, textarea:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-glow); }
-    textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
-    .char-count { font-size: 0.74rem; color: var(--muted); }
 
-    /* Visual Discord Embed Card Preview */
-    .preview-wrapper { margin-bottom: 18px; }
+    @media (min-width: 480px) {
+      .container {
+        padding: 26px;
+      }
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border: 1px solid rgba(34, 211, 101, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .channel-tag {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    h1 {
+      font-size: 1.32rem;
+      font-weight: 700;
+      margin-top: 6px;
+      margin-bottom: 4px;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+
+    .field {
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+
+    .label-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .action-link {
+      font-size: 0.78rem;
+      color: var(--accent);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-weight: 600;
+    }
+
+    .action-link:hover {
+      text-decoration: underline;
+    }
+
+    /* 16px font-size prevents auto-zoom on mobile Safari/Chrome */
+    select, input, textarea {
+      width: 100%;
+      max-width: 100%;
+      min-height: 46px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2382a391' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 6.646a.5.5 0 0 1 .708 0L8 9.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.45;
+    }
+
+    .char-count {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Responsive Visual Discord Embed Card Preview */
+    .preview-wrapper {
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+
     .discord-card {
-      display: block; text-decoration: none;
-      background: var(--discord-card); border-left: 4px solid var(--accent);
-      border-radius: 8px; padding: 14px 16px; transition: transform 0.12s, background 0.12s;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      text-decoration: none;
+      background: var(--discord-card);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 13px 14px;
+      overflow: hidden;
+      transition: background 0.12s;
     }
-    .discord-card:hover { background: #23272a; }
-    .dc-author { font-size: 0.78rem; font-weight: 600; color: #ffffff; margin-bottom: 6px; }
-    .dc-title { font-size: 0.96rem; font-weight: 700; color: var(--discord-link); margin-bottom: 8px; line-height: 1.35; }
-    .dc-body { font-size: 0.84rem; color: #dcddde; line-height: 1.45; white-space: pre-line; margin-bottom: 12px; }
-    .dc-cta {
-      display: inline-block; background: rgba(34, 211, 101, 0.14);
-      border: 1px solid rgba(34, 211, 101, 0.45); color: var(--accent);
-      font-size: 0.78rem; font-weight: 700; padding: 7px 12px; border-radius: 6px;
+
+    .discord-card:active, .discord-card:hover {
+      background: #23272a;
+    }
+
+    .dc-author {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .dc-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--discord-link);
+      margin-bottom: 8px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .dc-body {
+      font-size: 0.84rem;
+      color: #dcddde;
+      line-height: 1.45;
+      white-space: pre-line;
       margin-bottom: 12px;
+      overflow-wrap: anywhere;
     }
+
+    .dc-cta {
+      display: inline-block;
+      max-width: 100%;
+      background: rgba(34, 211, 101, 0.14);
+      border: 1px solid rgba(34, 211, 101, 0.45);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      letter-spacing: 0.02em;
+    }
+
     .dc-image {
-      width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; display: block;
+      width: 100%;
+      aspect-ratio: 1200 / 630;
+      object-fit: contain;
+      background: #0b140f;
+      border-radius: 6px;
+      display: block;
     }
+
     .dc-placeholder {
-      background: #14171a; border: 1px dashed #2f3439; border-radius: 6px;
-      padding: 18px; text-align: center; font-size: 0.8rem; color: var(--muted);
+      background: #14171a;
+      border: 1px dashed #2f3439;
+      border-radius: 6px;
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 36px;
+      user-select: none;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      margin: 0;
+      accent-color: var(--accent);
+      flex-shrink: 0;
     }
 
     .btn-primary {
-      width: 100%; padding: 13px; border: none; border-radius: 10px;
-      background: var(--accent); color: #031209; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+      width: 100%;
+      min-height: 48px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #031209;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      touch-action: manipulation;
     }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    .status { margin-top: 12px; font-size: 0.84rem; text-align: center; min-height: 20px; font-weight: 500; }
-    .history { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
-    .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      text-align: center;
+      min-height: 20px;
+      font-weight: 500;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .history {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .history-item {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 11px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
     }
-    .history-item a { color: var(--accent); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
-    .history-meta { color: var(--muted); font-size: 0.74rem; flex-shrink: 0; }
+
+    @media (min-width: 440px) {
+      .history-item {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+    }
+
+    .history-item a {
+      color: var(--accent);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: block;
+      min-width: 0;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.74rem;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -120,7 +407,7 @@
     <div class="field">
       <div class="label-row">
         <label for="platform">Platform</label>
-        <button type="button" id="resetPasscodeBtn" class="action-link" style="display:none;" onclick="resetPasscode()">Change Passcode</button>
+        <button type="button" id="resetPasscodeBtn" class="action-link" style="display:none;" onclick="resetPasscode()">Reset Saved Passcode</button>
       </div>
       <select id="platform" onchange="renderCardPreview()">
         <option value="Instagram">Instagram (@hacknovate.abesit)</option>
@@ -136,12 +423,12 @@
         <label for="postUrl">Post / Video URL</label>
         <button type="button" class="action-link" onclick="pasteFromClipboard()">Paste Link</button>
       </div>
-      <input type="url" id="postUrl" placeholder="https://www.instagram.com/p/... or https://youtu.be/..." oninput="handleUrlInput()" />
+      <input type="url" id="postUrl" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/p/..." oninput="handleUrlInput()" />
     </div>
 
     <div class="field">
       <div class="label-row">
-        <label for="caption">Custom Caption Override (Optional — auto-fetched if blank)</label>
+        <label for="caption">Caption Override (Optional)</label>
         <span id="charCount" class="char-count">0 / 220</span>
       </div>
       <textarea id="caption" maxlength="220" placeholder="Leave blank to auto-extract caption/title from post..." oninput="renderCardPreview()"></textarea>
@@ -163,12 +450,17 @@
       </a>
     </div>
 
+    <label class="checkbox-row">
+      <input type="checkbox" id="forceResend" />
+      <span>Force re-send (bypass duplicate lock)</span>
+    </label>
+
     <button type="button" id="submitBtn" class="btn-primary" onclick="publishPost()">Drop to Discord</button>
     <div id="status" class="status"></div>
 
     <div class="history" id="historySection" style="display:none;">
       <div class="history-header">
-        <label>Recent Drops (This Browser)</label>
+        <label>Recent Drops (This Device)</label>
         <button type="button" class="action-link" onclick="clearHistory()">Clear</button>
       </div>
       <ul class="history-list" id="historyList"></ul>
@@ -265,7 +557,7 @@
       const cleanedLink = cleanUrl(postUrlInput.value);
       if (!passcode || !cleanedLink.startsWith("http")) return;
 
-      previewStateEl.textContent = "Fetching post preview...";
+      previewStateEl.textContent = "Fetching preview...";
       try {
         const res = await fetch(WORKER_URL, {
           method: "POST",
@@ -327,10 +619,10 @@
       if (manualCaption) {
         const parts = manualCaption.split(/\n+/);
         document.getElementById("dcTitle").textContent = parts[0];
-        document.getElementById("dcBody").textContent = parts.slice(1).join("\n\n") || "Click the card to open the full post.";
+        document.getElementById("dcBody").textContent = parts.slice(1).join("\n\n") || `View "${parts[0]}" on ${platform}.`;
       } else if (fetchedMeta.headline) {
         document.getElementById("dcTitle").textContent = fetchedMeta.headline;
-        document.getElementById("dcBody").textContent = fetchedMeta.body || "Click the card to open the full post.";
+        document.getElementById("dcBody").textContent = fetchedMeta.body || `View "${fetchedMeta.headline}" on ${platform}.`;
       } else {
         document.getElementById("dcTitle").textContent = `New ${platform} Update — Hacknovate 8.0`;
         document.getElementById("dcBody").textContent = "Paste a post or video link above to automatically pull its caption and cover banner.";
@@ -347,8 +639,9 @@
     function saveHistory(platform, link) {
       const existing = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
       const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      existing.unshift({ platform, link, time });
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(existing.slice(0, 5)));
+      const filtered = existing.filter((h) => h.link !== link);
+      filtered.unshift({ platform, link, time });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(filtered.slice(0, 5)));
       renderHistory();
     }
 
@@ -381,6 +674,7 @@
     async function publishPost() {
       const passcode = passcodeInput.value.trim();
       const rawUrl = postUrlInput.value.trim();
+      const forceResend = document.getElementById("forceResend").checked;
       const btn = document.getElementById("submitBtn");
 
       if (!passcode) {
@@ -400,11 +694,13 @@
 
       const cleanedLink = cleanUrl(rawUrl);
 
-      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-      if (history.some((h) => h.link === cleanedLink)) {
-        statusEl.style.color = "var(--danger)";
-        statusEl.textContent = "Duplicate blocked: You already dropped this link!";
-        return;
+      if (!forceResend) {
+        const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        if (history.some((h) => h.link === cleanedLink)) {
+          statusEl.style.color = "var(--danger)";
+          statusEl.textContent = "Duplicate blocked: You already dropped this link! (Check 'Force re-send' to override)";
+          return;
+        }
       }
 
       btn.disabled = true;
@@ -420,6 +716,7 @@
             platform: platformSelect.value,
             postUrl: cleanedLink,
             caption: captionInput.value.trim(),
+            forceResend,
           }),
         });
 
@@ -433,6 +730,7 @@
           saveHistory(platformSelect.value, cleanedLink);
           postUrlInput.value = "";
           captionInput.value = "";
+          document.getElementById("forceResend").checked = false;
           fetchedMeta = { headline: "", body: "", image: "" };
           previewStateEl.textContent = "Paste a URL to preview";
           renderCardPreview();
